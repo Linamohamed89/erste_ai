@@ -1,65 +1,41 @@
-import os
-from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, Field
-from dotenv import load_dotenv
-from google import genai
+from fastapi import FastAPI
+from pydantic import BaseModel
+import asyncio
+from fastapi import HTTPException
 
-# تحميل متغيرات البيئة
-load_dotenv()
+app=FastAPI()
 
-# إعداد Gemini Client
-api_key = os.getenv("GEMINI_API_KEY")
-if not api_key:
-    raise RuntimeError("GEMINI_API_KEY not found in .env")
-
-gemini_client = genai.Client(api_key=api_key)
-MODEL_NAME = "gemini-3.5-flash-lite"
-
-# إنشاء تطبيق FastAPI
-app = FastAPI()
+class User(BaseModel):
+    name:str
+    email:str
+    phone:str
+    age:int
 
 
-# تعريف شكل البيانات المتوقعة من العميل
-class QuestionRequest(BaseModel):
-    question: str = Field(..., min_length=3, max_length=500)
+@app.post("/users")
+def create_user(user:User):
+   return {"message": f"تم إنشاء المستخدم {user.name} بنجاح", "user": user}
 
 
-# تعريف شكل البيانات التي نرجعها
-class AnswerResponse(BaseModel):
-    question: str
-    answer: str
-    model: str
+
+@app.get("/items/{item_id}")
+def read_item(item_id:int):
+    return{"item_id":item_id,"message":f"you want the nummber {item_id}"}
 
 
-@app.get("/")
-def root():
-    """الصفحة الرئيسية"""
-    return {
-        "message": "مرحباً بك في AI API!",
-        "status": "running",
-        "endpoints": ["/", "/ask"]
-    }
+
+@app.get("/slow_task")
+async def slow_task():
+    await asyncio.sleep(3)
+    return{"message":"timeout"}
 
 
-@app.post("/ask", response_model=AnswerResponse)
-async def ask_question(request: QuestionRequest):
-    """يستقبل سؤالاً، يرسله لـ Gemini، ويرجع الإجابة"""
-    try:
-        # استدعاء Gemini - async لأننا ننتظر رد من Google
-        response = await gemini_client.aio.models.generate_content(
-            model=MODEL_NAME,
-            contents=request.question
-        )
-        
-        return AnswerResponse(
-            question=request.question,
-            answer=response.text,
-            model=MODEL_NAME
-        )
-    
-    except Exception as e:
-        # لو فشل الاتصال بـ Gemini، نرجع خطأ 502
-        raise HTTPException(
-            status_code=502,
-            detail=f"Failed to get response from Gemini: {str(e)}"
-        )
+
+fake_items_db={"item1": "لابتوب", "item2": "هاتف ذكي"}
+
+
+@app.get("/inventory/{item_id}")
+async def get_item_from_inventory(item_id:str):
+    if item_id not in fake_items_db:
+        raise HTTPException (status_code=404 , detail="عذراً، هذا العنصر غير موجود في المخزون")
+    return {"item_id":item_id ,"item_name":fake_items_db[item_id]}
