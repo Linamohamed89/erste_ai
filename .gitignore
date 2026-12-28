@@ -1,8 +1,26 @@
+# تجاهل البيئة الافتراضية
 .env
-*.env
-__pycache__/
-*.pyc
-*.pyo
 venv/
+env/
 .venv/
 
+# تجاهل ملفات بايثون المؤقتة
+__pycache__/
+*.py[cod]
+*$py.class
+
+# تجاهل ملفات النماذج الضخمة والمحفوظات
+.cache/
+*.bin
+*.safetensors
+
+# تجاهل ملفات محررات النصوص
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# تجاهل ملفات النظام
+.DS_Store
+Thumbs.db
+.env
